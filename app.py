@@ -6,6 +6,7 @@ Ouvrir: http://localhost:5000
 """
 from flask import Flask, jsonify, request
 import chess_dashboard as cd
+import anthropic
 import sys
 
 app = Flask(__name__)
@@ -145,6 +146,17 @@ tbody tr:hover td{background:#fafbff}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid #c7d2fe;border-top-color:#4361ee;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+/* PGN tab */
+.pgn-wrap{max-width:800px}
+.pgn-label{font-size:.8rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.pgn-textarea{width:100%;min-height:160px;padding:14px;border:2px solid #e2e8f0;border-radius:10px;font-family:'Courier New',monospace;font-size:.88rem;resize:vertical;outline:none;transition:border-color .2s;background:#fff;color:#1a1a2e;line-height:1.6}
+.pgn-textarea:focus{border-color:#4361ee}
+.pgn-output{width:100%;min-height:120px;padding:14px;border-radius:10px;font-family:'Courier New',monospace;font-size:.86rem;background:#f8fafc;border:2px solid #e2e8f0;color:#1a1a2e;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+.pgn-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn-copy{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.btn-copy:hover{background:#e2e8f0}
+.btn-copy.copied{background:#dcfce7;color:#16a34a;border-color:#bbf7d0}
+
 @media(max-width:640px){
   header,main,.input-panel,.tabs{padding-left:16px;padding-right:16px}
   .player-name{font-size:1.35rem}
@@ -182,23 +194,48 @@ tbody tr:hover td{background:#fafbff}
   <span class="status" id="status"></span>
 </div>
 
-<!-- Tab bar (shown after load) -->
-<div class="tabs" id="tabs">
-  <div class="tab active" id="tabJoueur" onclick="switchTab('joueur')">♟ Joueur</div>
-  <div class="tab" id="tabClub" onclick="switchTab('club')">🏫 Club</div>
+<!-- Tab bar (PGN always visible; Joueur/Club shown after load) -->
+<div class="tabs visible" id="tabs">
+  <div class="tab" id="tabJoueur" onclick="switchTab('joueur')" style="display:none">♟ Joueur</div>
+  <div class="tab" id="tabClub" onclick="switchTab('club')" style="display:none">🏫 Club</div>
+  <div class="tab active" id="tabPgn" onclick="switchTab('pgn')">♟ PGN</div>
 </div>
 
 <main id="main">
-  <div class="placeholder">
-    <div class="big">♞</div>
-    <p>Entrez un ID de tournoi et cliquez sur <strong>Charger</strong></p>
+  <div id="pgnView" class="pgn-wrap">
+    <div class="section">
+      <div class="sec-title"><span class="sec-dot"></span>Convertir une note de partie en PGN</div>
+      <div class="pgn-label">Note de partie (notation libre, descriptive, algébrique…)</div>
+      <textarea class="pgn-textarea" id="pgnInput" placeholder="Colle ici ta note de partie…
+Ex:
+1. e4 e5 2. Cf3 Cc6 3. Fb5 a6
+Ou en notation descriptive: 1. P4R P4R 2. CR3F CC3F..."></textarea>
+      <div class="pgn-actions">
+        <button class="btn btn-primary" id="pgnBtn" onclick="convertPgn()">Convertir en PGN</button>
+        <span class="status" id="pgnStatus"></span>
+      </div>
+    </div>
+    <div class="section" id="pgnResultSection" style="display:none">
+      <div class="sec-title"><span class="sec-dot"></span>PGN généré</div>
+      <div class="pgn-output" id="pgnOutput"></div>
+      <div class="pgn-actions">
+        <button class="btn btn-copy" id="copyBtn" onclick="copyPgn()">Copier le PGN</button>
+        <span style="font-size:.82rem;color:#94a3b8">Prêt à importer sur chess.com / lichess</span>
+      </div>
+    </div>
+  </div>
+  <div id="tournamentView" style="display:none">
+    <div class="placeholder">
+      <div class="big">♟</div>
+      <p>Recherchez un joueur ci-dessus</p>
+    </div>
   </div>
 </main>
 
 <script>
 let DATA = [];
 let chart = null;
-let activeTab = 'joueur';
+let activeTab = 'pgn';
 
 const tidEl          = document.getElementById('tid');
 const loadBtn        = document.getElementById('loadBtn');
@@ -211,6 +248,8 @@ const statusEl       = document.getElementById('status');
 const tabsEl         = document.getElementById('tabs');
 const playerFieldWrap = document.getElementById('playerFieldWrap');
 const clubFieldWrap   = document.getElementById('clubFieldWrap');
+const pgnView         = document.getElementById('pgnView');
+const tournamentView  = document.getElementById('tournamentView');
 
 tidEl.addEventListener('keydown', e => { if(e.key==='Enter') loadTournament(); });
 
@@ -222,11 +261,9 @@ async function loadTournament() {
   if (!tid) { setStatus('Entrez un ID de tournoi', 'error'); return; }
 
   loadBtn.disabled = true;
-  tabsEl.classList.remove('visible');
   playerFieldWrap.style.display = 'none';
   clubFieldWrap.style.display = 'none';
   qEl.value = ''; clubQEl.value = '';
-  mainEl.innerHTML = '<div class="placeholder"><div class="big" style="font-size:36px">⏳</div><p>Chargement des données…</p></div>';
   setStatus('<span class="spinner"></span>Chargement du tournoi ' + esc(tid) + '…', 'loading');
 
   try {
@@ -237,11 +274,12 @@ async function loadTournament() {
     DATA = json.players;
     const cached = json.cached ? ' (cache)' : '';
     setStatus(DATA.length + ' joueurs · ' + json.rounds + ' ronde(s)' + cached, '');
-    tabsEl.classList.add('visible');
+    // Show tournament tabs
+    document.getElementById('tabJoueur').style.display = '';
+    document.getElementById('tabClub').style.display = '';
     switchTab('joueur');
   } catch(e) {
     setStatus(e.message, 'error');
-    mainEl.innerHTML = `<div class="placeholder"><p style="color:#dc2626">${esc(e.message)}</p></div>`;
   } finally {
     loadBtn.disabled = false;
   }
@@ -254,15 +292,25 @@ function switchTab(tab) {
   activeTab = tab;
   document.getElementById('tabJoueur').classList.toggle('active', tab === 'joueur');
   document.getElementById('tabClub').classList.toggle('active', tab === 'club');
+  document.getElementById('tabPgn').classList.toggle('active', tab === 'pgn');
 
-  if (tab === 'joueur') {
-    playerFieldWrap.style.display = 'flex';
-    clubFieldWrap.style.display = 'none';
-    mainEl.innerHTML = `<div class="placeholder"><div class="big">♟</div><p>Recherchez un joueur ci-dessus</p></div>`;
+  const isPgn = tab === 'pgn';
+  pgnView.style.display = isPgn ? '' : 'none';
+  tournamentView.style.display = isPgn ? 'none' : '';
+
+  if (!isPgn) {
+    if (tab === 'joueur') {
+      playerFieldWrap.style.display = 'flex';
+      clubFieldWrap.style.display = 'none';
+      tournamentView.innerHTML = `<div class="placeholder"><div class="big">♟</div><p>Recherchez un joueur ci-dessus</p></div>`;
+    } else {
+      playerFieldWrap.style.display = 'none';
+      clubFieldWrap.style.display = 'flex';
+      tournamentView.innerHTML = `<div class="placeholder"><div class="big">🏫</div><p>Recherchez un club ci-dessus</p></div>`;
+    }
   } else {
     playerFieldWrap.style.display = 'none';
-    clubFieldWrap.style.display = 'flex';
-    mainEl.innerHTML = `<div class="placeholder"><div class="big">🏫</div><p>Recherchez un club ci-dessus</p></div>`;
+    clubFieldWrap.style.display = 'none';
   }
 }
 
@@ -381,7 +429,7 @@ function showPlayer(p) {
       <td><span class="res ${resClass(r.result)}">${r.result}</span></td>
     </tr>`).join('');
 
-  mainEl.innerHTML = `
+  tournamentView.innerHTML = `
     <div class="player-hdr">
       <div class="player-name">${esc(p.name)}</div>
       <div class="player-meta">ELO ${p.elo||'?'} · ${esc(p.club||'')} · ${rounds.length} ronde(s)</div>
@@ -459,7 +507,7 @@ function renderClub() {
   const clubName = currentClubName;
   const players = DATA.filter(p => p.club === clubName);
   if (!players.length) {
-    mainEl.innerHTML = `<div class="placeholder"><p>Aucun joueur trouvé pour ce club.</p></div>`;
+    tournamentView.innerHTML = `<div class="placeholder"><p>Aucun joueur trouvé pour ce club.</p></div>`;
     return;
   }
 
@@ -524,7 +572,7 @@ function renderClub() {
     </tr>`;
   }).join('');
 
-  mainEl.innerHTML = `
+  tournamentView.innerHTML = `
     <div class="club-hdr">
       <div class="club-name">🏫 ${esc(clubName)}</div>
       <div class="club-meta">${players.length} joueur${players.length>1?'s':''} · cliquez sur un nom pour voir le détail</div>
@@ -573,6 +621,56 @@ function setStatus(html, cls) {
   statusEl.innerHTML = html;
   statusEl.className = 'status' + (cls ? ' ' + cls : '');
 }
+
+// ---------------------------------------------------------------------------
+// PGN conversion
+// ---------------------------------------------------------------------------
+async function convertPgn() {
+  const note = document.getElementById('pgnInput').value.trim();
+  if (!note) { setPgnStatus('Entrez une note de partie', 'error'); return; }
+
+  const btn = document.getElementById('pgnBtn');
+  const resultSection = document.getElementById('pgnResultSection');
+  btn.disabled = true;
+  resultSection.style.display = 'none';
+  setPgnStatus('<span class="spinner"></span>Conversion en cours…', 'loading');
+
+  try {
+    const r = await fetch('/api/pgn', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({note})
+    });
+    const json = await r.json();
+    if (!r.ok) throw new Error(json.error || 'Erreur serveur');
+
+    document.getElementById('pgnOutput').textContent = json.pgn;
+    resultSection.style.display = '';
+    document.getElementById('copyBtn').textContent = 'Copier le PGN';
+    document.getElementById('copyBtn').className = 'btn btn-copy';
+    setPgnStatus('', '');
+  } catch(e) {
+    setPgnStatus(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copyPgn() {
+  const pgn = document.getElementById('pgnOutput').textContent;
+  navigator.clipboard.writeText(pgn).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Copié !';
+    btn.className = 'btn btn-copy copied';
+    setTimeout(() => { btn.textContent = 'Copier le PGN'; btn.className = 'btn btn-copy'; }, 2000);
+  });
+}
+
+function setPgnStatus(html, cls) {
+  const el = document.getElementById('pgnStatus');
+  el.innerHTML = html;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
 </script>
 </body>
 </html>
@@ -609,6 +707,36 @@ def api_tournament():
         return jsonify({'players': players, 'rounds': rounds, 'cached': False})
     except Exception as e:
         print(f"Error loading tournament {tid}: {e}", file=sys.stderr)
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/pgn', methods=['POST'])
+def api_pgn():
+    data = request.get_json(force=True)
+    note = (data or {}).get('note', '').strip()
+    if not note:
+        return jsonify({'error': 'Champ "note" manquant'}), 400
+
+    try:
+        client = anthropic.Anthropic()
+        message = client.messages.create(
+            model='claude-opus-4-5',
+            max_tokens=2048,
+            system=(
+                'You are a chess expert and PGN formatter. '
+                'Convert any chess game notation (French descriptive, English descriptive, '
+                'algebraic, free text, mixed) into valid standard PGN format importable into chess.com and lichess. '
+                'Output ONLY the raw PGN text, no explanation, no markdown, no code fences. '
+                'Include standard PGN headers ([Event], [Site], [Date], [Round], [White], [Black], [Result]) '
+                'using "?" for unknown values. '
+                'Ensure the move list is in standard algebraic notation.'
+            ),
+            messages=[{'role': 'user', 'content': note}],
+        )
+        pgn = message.content[0].text.strip()
+        return jsonify({'pgn': pgn})
+    except Exception as e:
+        print(f"PGN conversion error: {e}", file=sys.stderr)
         return jsonify({'error': str(e)}), 500
 
 
