@@ -261,11 +261,19 @@ tbody tr:hover td{background:#fafbff}
 .drop-zone .dz-text{font-size:.95rem;color:#64748b}
 .drop-zone .dz-text strong{color:#4361ee}
 .drop-zone .dz-sub{font-size:.78rem;color:#94a3b8;margin-top:4px}
-.img-preview{margin-top:16px;display:none}
-.img-preview img{max-width:100%;max-height:240px;border-radius:10px;border:2px solid #e2e8f0;display:block}
+.img-preview{margin-top:14px;display:none}
+/* Multi-photo preview grid */
+.preview-grid{display:flex;gap:10px;flex-wrap:wrap}
+.preview-item{position:relative;flex-shrink:0}
+.preview-item img{height:130px;width:auto;border-radius:8px;border:2px solid #e2e8f0;display:block;object-fit:cover}
+.preview-remove{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:13px;line-height:20px;text-align:center;padding:0}
+.preview-remove:hover{background:rgba(220,38,38,.8)}
+.preview-num{position:absolute;bottom:4px;left:6px;background:rgba(0,0,0,.45);color:#fff;font-size:.68rem;font-weight:700;padding:1px 5px;border-radius:4px}
 /* PGN split layout */
 .pgn-split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
-.pgn-split-photo img{width:100%;border-radius:10px;border:2px solid #e2e8f0;display:block;cursor:zoom-in}
+.pgn-side-photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:2px}
+.pgn-side-photos img{height:150px;width:auto;border-radius:8px;border:2px solid #e2e8f0;cursor:zoom-in;flex-shrink:0;transition:border-color .15s}
+.pgn-side-photos img:hover{border-color:#4361ee}
 .pgn-field-label{font-size:.72rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
 /* Analysis */
 .analysis-summary{font-size:.92rem;line-height:1.65;color:#1a1a2e;margin-bottom:20px;padding:14px 16px;background:#f8fafc;border-radius:10px;border-left:3px solid #4361ee}
@@ -354,13 +362,13 @@ tbody tr:hover td{background:#fafbff}
     <div class="section">
       <div class="sec-title"><span class="sec-dot"></span>Convertir une note manuscrite en PGN</div>
       <div class="drop-zone" id="dropZone">
-        <input type="file" id="pgnFile" accept="image/*" onchange="onFileSelected(this)">
+        <input type="file" id="pgnFile" accept="image/*" multiple onchange="onFileSelected(this)">
         <div class="dz-icon">📷</div>
-        <div class="dz-text">Glisse une photo ici ou <strong>clique pour choisir</strong></div>
-        <div class="dz-sub">JPG, PNG, HEIC — photo de ta feuille de notation manuscrite</div>
+        <div class="dz-text">Glisse tes photos ici ou <strong>clique pour choisir</strong></div>
+        <div class="dz-sub">Plusieurs photos acceptées — recto/verso, pages multiples</div>
       </div>
       <div class="img-preview" id="imgPreview">
-        <img id="previewImg" src="" alt="Aperçu">
+        <div class="preview-grid" id="previewGrid"></div>
       </div>
       <div class="pgn-actions">
         <button class="btn btn-primary" id="pgnBtn" onclick="convertPgn()" disabled>Convertir en PGN</button>
@@ -371,8 +379,8 @@ tbody tr:hover td{background:#fafbff}
       <div class="sec-title"><span class="sec-dot"></span>PGN généré</div>
       <div class="pgn-split">
         <div class="pgn-split-photo">
-          <div class="pgn-field-label">Photo de référence</div>
-          <img id="pgnSidePhoto" src="" alt="Note manuscrite" onclick="window.open(this.src)">
+          <div class="pgn-field-label">Photos de référence</div>
+          <div class="pgn-side-photos" id="pgnSidePhotos"></div>
         </div>
         <div>
           <div class="pgn-field-label">PGN — éditable</div>
@@ -1106,52 +1114,82 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 // ---------------------------------------------------------------------------
-// PGN conversion
+// PGN conversion (multi-photo)
 // ---------------------------------------------------------------------------
-let pgnFileData = null;
+let pgnFilesData = []; // [{ base64, mediaType, dataUrl }]
+
 function onFileSelected(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const dataUrl = e.target.result;
-    pgnFileData = { base64: dataUrl.split(',')[1], mediaType: file.type||'image/jpeg' };
-    document.getElementById('previewImg').src = dataUrl;
-    document.getElementById('imgPreview').style.display = '';
-    document.getElementById('pgnBtn').disabled = false;
-    setPgnStatus('', '');
-  };
-  reader.readAsDataURL(file);
+  const newFiles = Array.from(input.files).filter(f => f.type.startsWith('image/'));
+  if (!newFiles.length) return;
+  let loaded = 0;
+  newFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      pgnFilesData.push({ base64: dataUrl.split(',')[1], mediaType: file.type || 'image/jpeg', dataUrl });
+      loaded++;
+      if (loaded === newFiles.length) renderPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = ''; // reset so same file can be added again if needed
 }
+
+function renderPreviews() {
+  const grid = document.getElementById('previewGrid');
+  document.getElementById('imgPreview').style.display = pgnFilesData.length ? '' : 'none';
+  grid.innerHTML = pgnFilesData.map((f, i) => `
+    <div class="preview-item">
+      <img src="${f.dataUrl}" alt="Photo ${i+1}">
+      <button class="preview-remove" onclick="removePhoto(${i})" title="Supprimer">×</button>
+      <div class="preview-num">${i+1}</div>
+    </div>`).join('');
+  document.getElementById('pgnBtn').disabled = pgnFilesData.length === 0;
+  setPgnStatus('', '');
+}
+
+function removePhoto(i) {
+  pgnFilesData.splice(i, 1);
+  renderPreviews();
+}
+
 const dropZone = document.getElementById('dropZone');
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop', e => {
   e.preventDefault(); dropZone.classList.remove('drag-over');
-  const file = e.dataTransfer.files[0];
-  if (file && file.type.startsWith('image/')) {
-    const dt = new DataTransfer(); dt.items.add(file);
-    const input = document.getElementById('pgnFile');
-    input.files = dt.files; onFileSelected(input);
-  }
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  const dt = new DataTransfer();
+  files.forEach(f => dt.items.add(f));
+  const input = document.getElementById('pgnFile');
+  input.files = dt.files;
+  onFileSelected(input);
 });
 async function convertPgn() {
-  if (!pgnFileData) { setPgnStatus('Sélectionne une photo', 'error'); return; }
-  const apiKey = localStorage.getItem('anthropic_api_key')||'';
+  if (!pgnFilesData.length) { setPgnStatus('Ajoute au moins une photo', 'error'); return; }
+  const apiKey = localStorage.getItem('anthropic_api_key') || '';
   if (!apiKey) { setPgnStatus('Entre ta clé API Anthropic ci-dessus', 'error'); return; }
   const btn = document.getElementById('pgnBtn');
   const resultSection = document.getElementById('pgnResultSection');
   btn.disabled = true; resultSection.style.display = 'none';
-  setPgnStatus('<span class="spinner"></span>Lecture de la notation en cours…', 'loading');
+  const n = pgnFilesData.length;
+  setPgnStatus(`<span class="spinner"></span>Lecture de ${n} photo${n>1?'s':''} en cours…`, 'loading');
   try {
     const r = await fetch('/api/pgn', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ image_data: pgnFileData.base64, media_type: pgnFileData.mediaType, api_key: apiKey })
+      body: JSON.stringify({
+        images: pgnFilesData.map(f => ({ base64: f.base64, media_type: f.mediaType })),
+        api_key: apiKey
+      })
     });
     const json = await r.json();
-    if (!r.ok) throw new Error(json.error||'Erreur serveur');
+    if (!r.ok) throw new Error(json.error || 'Erreur serveur');
     document.getElementById('pgnOutput').value = json.pgn;
-    document.getElementById('pgnSidePhoto').src = document.getElementById('previewImg').src;
+    // Populate side photo strip
+    document.getElementById('pgnSidePhotos').innerHTML = pgnFilesData.map((f, i) =>
+      `<img src="${f.dataUrl}" alt="Photo ${i+1}" onclick="window.open(this.src)" title="Photo ${i+1} — clic pour agrandir">`
+    ).join('');
     resultSection.style.display = '';
     document.getElementById('analysisSection').style.display = 'none';
     document.getElementById('copyBtn').textContent = 'Copier le PGN';
@@ -1383,35 +1421,55 @@ def api_analyze_pgn():
 @app.route('/api/pgn', methods=['POST'])
 def api_pgn():
     data = request.get_json(force=True) or {}
-    image_data = data.get('image_data', '').strip()
-    media_type = data.get('media_type', 'image/jpeg')
-    api_key    = data.get('api_key', '').strip()
-    if not image_data:
-        return jsonify({'error': 'Champ "image_data" manquant'}), 400
+    api_key = data.get('api_key', '').strip()
     if not api_key:
         return jsonify({'error': "Clé API Anthropic manquante — entre-la dans l'interface"}), 400
+
+    # Accept either images[] array or legacy single image_data
+    images = data.get('images') or []
+    if not images:
+        img = data.get('image_data', '').strip()
+        if img:
+            images = [{'base64': img, 'media_type': data.get('media_type', 'image/jpeg')}]
+    if not images:
+        return jsonify({'error': 'Aucune image fournie'}), 400
+
     try:
         client = anthropic.Anthropic(api_key=api_key)
+        # Build content: one image block per photo + instruction text
+        content = []
+        for img in images:
+            content.append({
+                'type': 'image',
+                'source': {
+                    'type': 'base64',
+                    'media_type': img.get('media_type', 'image/jpeg'),
+                    'data': img['base64'],
+                },
+            })
+        n = len(images)
+        content.append({
+            'type': 'text',
+            'text': (
+                f'Lis {"ces " + str(n) + " feuilles" if n > 1 else "cette feuille"} de notation '
+                f'manuscrite{"s" if n > 1 else ""} (dans l\'ordre) et génère le PGN complet correspondant.'
+            ),
+        })
         message = client.messages.create(
             model='claude-opus-4-5',
             max_tokens=2048,
             system=(
                 'You are a chess expert and PGN formatter. '
-                'Read the handwritten chess game notation in the image and convert it to valid standard PGN '
+                'Read the handwritten chess game notation in the image(s) and convert it to valid standard PGN '
                 'importable into chess.com and lichess. '
+                'If multiple images are provided, they are pages of the same game in order. '
                 'The notation may be in French descriptive (P4R, CR3F, FxP…), algebraic, or a mix. '
                 'Output ONLY the raw PGN text, no explanation, no markdown, no code fences. '
                 'Include standard PGN headers ([Event], [Site], [Date], [Round], [White], [Black], [Result]) '
                 'using "?" for unknown values. '
                 'Ensure the move list is in standard algebraic notation (SAN).'
             ),
-            messages=[{
-                'role': 'user',
-                'content': [
-                    {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': image_data}},
-                    {'type': 'text', 'text': 'Lis cette feuille de notation manuscrite et génère le PGN correspondant.'},
-                ],
-            }],
+            messages=[{'role': 'user', 'content': content}],
         )
         return jsonify({'pgn': message.content[0].text.strip()})
     except Exception as e:
