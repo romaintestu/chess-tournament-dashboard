@@ -210,6 +210,16 @@ tbody tr:hover td{background:#fafbff}
 <main id="main">
   <div id="pgnView" class="pgn-wrap">
     <div class="section">
+      <div class="sec-title"><span class="sec-dot"></span>Clé API Anthropic</div>
+      <div class="pgn-label">Clé API (<a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:#4361ee">console.anthropic.com</a>)</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="apiKeyInput" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"
+          style="flex:1;padding:8px 13px;border:2px solid #e2e8f0;border-radius:8px;font-size:.92rem;outline:none;font-family:monospace"
+          oninput="saveApiKey()">
+        <span id="apiKeyStatus" style="font-size:.8rem;color:#94a3b8"></span>
+      </div>
+    </div>
+    <div class="section">
       <div class="sec-title"><span class="sec-dot"></span>Convertir une note manuscrite en PGN</div>
       <div class="drop-zone" id="dropZone">
         <input type="file" id="pgnFile" accept="image/*" onchange="onFileSelected(this)">
@@ -633,6 +643,27 @@ function setStatus(html, cls) {
 }
 
 // ---------------------------------------------------------------------------
+// API key (stored in localStorage)
+// ---------------------------------------------------------------------------
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (key) localStorage.setItem('anthropic_api_key', key);
+  else localStorage.removeItem('anthropic_api_key');
+  updateApiKeyStatus();
+}
+function updateApiKeyStatus() {
+  const key = localStorage.getItem('anthropic_api_key') || '';
+  const el = document.getElementById('apiKeyStatus');
+  if (key.startsWith('sk-')) { el.textContent = '✓ clé enregistrée'; el.style.color = '#16a34a'; }
+  else { el.textContent = key ? '⚠ format inattendu' : ''; el.style.color = '#ca8a04'; }
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('anthropic_api_key') || '';
+  if (saved) document.getElementById('apiKeyInput').value = saved;
+  updateApiKeyStatus();
+});
+
+// ---------------------------------------------------------------------------
 // PGN conversion (image upload → Claude vision)
 // ---------------------------------------------------------------------------
 let pgnFileData = null; // { base64, mediaType }
@@ -671,6 +702,8 @@ dropZone.addEventListener('drop', e => {
 
 async function convertPgn() {
   if (!pgnFileData) { setPgnStatus('Sélectionne une photo', 'error'); return; }
+  const apiKey = localStorage.getItem('anthropic_api_key') || '';
+  if (!apiKey) { setPgnStatus('Entre ta clé API Anthropic ci-dessus', 'error'); return; }
 
   const btn = document.getElementById('pgnBtn');
   const resultSection = document.getElementById('pgnResultSection');
@@ -682,7 +715,7 @@ async function convertPgn() {
     const r = await fetch('/api/pgn', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ image_data: pgnFileData.base64, media_type: pgnFileData.mediaType })
+      body: JSON.stringify({ image_data: pgnFileData.base64, media_type: pgnFileData.mediaType, api_key: apiKey })
     });
     const json = await r.json();
     if (!r.ok) throw new Error(json.error || 'Erreur serveur');
@@ -758,11 +791,14 @@ def api_pgn():
     data = request.get_json(force=True) or {}
     image_data = data.get('image_data', '').strip()
     media_type = data.get('media_type', 'image/jpeg')
+    api_key = data.get('api_key', '').strip()
     if not image_data:
         return jsonify({'error': 'Champ "image_data" manquant'}), 400
+    if not api_key:
+        return jsonify({'error': 'Clé API Anthropic manquante — entre-la dans l\'interface'}), 400
 
     try:
-        client = anthropic.Anthropic()
+        client = anthropic.Anthropic(api_key=api_key)
         message = client.messages.create(
             model='claude-opus-4-5',
             max_tokens=2048,
