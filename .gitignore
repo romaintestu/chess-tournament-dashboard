@@ -5,3 +5,4 @@ venv/
 .env
 chess_dashboard.html
 *.DS_Store
+chess_history.db
