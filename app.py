@@ -148,14 +148,20 @@ tbody tr:hover td{background:#fafbff}
 
 /* PGN tab */
 .pgn-wrap{max-width:800px}
-.pgn-label{font-size:.8rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
-.pgn-textarea{width:100%;min-height:160px;padding:14px;border:2px solid #e2e8f0;border-radius:10px;font-family:'Courier New',monospace;font-size:.88rem;resize:vertical;outline:none;transition:border-color .2s;background:#fff;color:#1a1a2e;line-height:1.6}
-.pgn-textarea:focus{border-color:#4361ee}
 .pgn-output{width:100%;min-height:120px;padding:14px;border-radius:10px;font-family:'Courier New',monospace;font-size:.86rem;background:#f8fafc;border:2px solid #e2e8f0;color:#1a1a2e;line-height:1.7;white-space:pre-wrap;word-break:break-all}
 .pgn-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .btn-copy{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .btn-copy:hover{background:#e2e8f0}
 .btn-copy.copied{background:#dcfce7;color:#16a34a;border-color:#bbf7d0}
+.drop-zone{border:2px dashed #c7d2fe;border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#fafbff;position:relative}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#4361ee;background:#eef2ff}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-zone .dz-icon{font-size:40px;margin-bottom:10px}
+.drop-zone .dz-text{font-size:.95rem;color:#64748b}
+.drop-zone .dz-text strong{color:#4361ee}
+.drop-zone .dz-sub{font-size:.78rem;color:#94a3b8;margin-top:4px}
+.img-preview{margin-top:16px;display:none}
+.img-preview img{max-width:100%;max-height:320px;border-radius:10px;border:2px solid #e2e8f0;display:block}
 
 @media(max-width:640px){
   header,main,.input-panel,.tabs{padding-left:16px;padding-right:16px}
@@ -204,14 +210,18 @@ tbody tr:hover td{background:#fafbff}
 <main id="main">
   <div id="pgnView" class="pgn-wrap">
     <div class="section">
-      <div class="sec-title"><span class="sec-dot"></span>Convertir une note de partie en PGN</div>
-      <div class="pgn-label">Note de partie (notation libre, descriptive, algébrique…)</div>
-      <textarea class="pgn-textarea" id="pgnInput" placeholder="Colle ici ta note de partie…
-Ex:
-1. e4 e5 2. Cf3 Cc6 3. Fb5 a6
-Ou en notation descriptive: 1. P4R P4R 2. CR3F CC3F..."></textarea>
+      <div class="sec-title"><span class="sec-dot"></span>Convertir une note manuscrite en PGN</div>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="pgnFile" accept="image/*" onchange="onFileSelected(this)">
+        <div class="dz-icon">📷</div>
+        <div class="dz-text">Glisse une photo ici ou <strong>clique pour choisir</strong></div>
+        <div class="dz-sub">JPG, PNG, HEIC — photo de ta feuille de notation manuscrite</div>
+      </div>
+      <div class="img-preview" id="imgPreview">
+        <img id="previewImg" src="" alt="Aperçu">
+      </div>
       <div class="pgn-actions">
-        <button class="btn btn-primary" id="pgnBtn" onclick="convertPgn()">Convertir en PGN</button>
+        <button class="btn btn-primary" id="pgnBtn" onclick="convertPgn()" disabled>Convertir en PGN</button>
         <span class="status" id="pgnStatus"></span>
       </div>
     </div>
@@ -623,23 +633,56 @@ function setStatus(html, cls) {
 }
 
 // ---------------------------------------------------------------------------
-// PGN conversion
+// PGN conversion (image upload → Claude vision)
 // ---------------------------------------------------------------------------
+let pgnFileData = null; // { base64, mediaType }
+
+function onFileSelected(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    pgnFileData = { base64: dataUrl.split(',')[1], mediaType: file.type || 'image/jpeg' };
+    document.getElementById('previewImg').src = dataUrl;
+    document.getElementById('imgPreview').style.display = '';
+    document.getElementById('pgnBtn').disabled = false;
+    setPgnStatus('', '');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Drag & drop
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const input = document.getElementById('pgnFile');
+    input.files = dt.files;
+    onFileSelected(input);
+  }
+});
+
 async function convertPgn() {
-  const note = document.getElementById('pgnInput').value.trim();
-  if (!note) { setPgnStatus('Entrez une note de partie', 'error'); return; }
+  if (!pgnFileData) { setPgnStatus('Sélectionne une photo', 'error'); return; }
 
   const btn = document.getElementById('pgnBtn');
   const resultSection = document.getElementById('pgnResultSection');
   btn.disabled = true;
   resultSection.style.display = 'none';
-  setPgnStatus('<span class="spinner"></span>Conversion en cours…', 'loading');
+  setPgnStatus('<span class="spinner"></span>Lecture de la notation en cours…', 'loading');
 
   try {
     const r = await fetch('/api/pgn', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({note})
+      body: JSON.stringify({ image_data: pgnFileData.base64, media_type: pgnFileData.mediaType })
     });
     const json = await r.json();
     if (!r.ok) throw new Error(json.error || 'Erreur serveur');
@@ -712,10 +755,11 @@ def api_tournament():
 
 @app.route('/api/pgn', methods=['POST'])
 def api_pgn():
-    data = request.get_json(force=True)
-    note = (data or {}).get('note', '').strip()
-    if not note:
-        return jsonify({'error': 'Champ "note" manquant'}), 400
+    data = request.get_json(force=True) or {}
+    image_data = data.get('image_data', '').strip()
+    media_type = data.get('media_type', 'image/jpeg')
+    if not image_data:
+        return jsonify({'error': 'Champ "image_data" manquant'}), 400
 
     try:
         client = anthropic.Anthropic()
@@ -724,14 +768,31 @@ def api_pgn():
             max_tokens=2048,
             system=(
                 'You are a chess expert and PGN formatter. '
-                'Convert any chess game notation (French descriptive, English descriptive, '
-                'algebraic, free text, mixed) into valid standard PGN format importable into chess.com and lichess. '
+                'Read the handwritten chess game notation in the image and convert it to valid standard PGN '
+                'importable into chess.com and lichess. '
+                'The notation may be in French descriptive (P4R, CR3F, FxP…), algebraic, or a mix. '
                 'Output ONLY the raw PGN text, no explanation, no markdown, no code fences. '
                 'Include standard PGN headers ([Event], [Site], [Date], [Round], [White], [Black], [Result]) '
                 'using "?" for unknown values. '
-                'Ensure the move list is in standard algebraic notation.'
+                'Ensure the move list is in standard algebraic notation (SAN).'
             ),
-            messages=[{'role': 'user', 'content': note}],
+            messages=[{
+                'role': 'user',
+                'content': [
+                    {
+                        'type': 'image',
+                        'source': {
+                            'type': 'base64',
+                            'media_type': media_type,
+                            'data': image_data,
+                        },
+                    },
+                    {
+                        'type': 'text',
+                        'text': 'Lis cette feuille de notation manuscrite et génère le PGN correspondant.',
+                    },
+                ],
+            }],
         )
         pgn = message.content[0].text.strip()
         return jsonify({'pgn': pgn})
