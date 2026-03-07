@@ -53,7 +53,6 @@ init_db()
 
 
 def save_tournament_to_db(tid: str, players: list, num_rounds: int):
-    """Sauvegarde les parties en base (une seule fois, du côté des Blancs)."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             'INSERT OR IGNORE INTO tournaments (ext_id, rounds) VALUES (?, ?)',
@@ -83,7 +82,6 @@ def save_tournament_to_db(tid: str, players: list, num_rounds: int):
 
 
 def attach_game_ids(tid: str, players: list):
-    """Ajoute game_id et comment à chaque ronde (batch lookup)."""
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
@@ -119,19 +117,17 @@ header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:20p
 header h1{font-size:1.4rem;font-weight:700}
 header p{font-size:.82rem;opacity:.6;margin-top:3px}
 
-/* ---- Input panel ---- */
 .input-panel{background:#fff;padding:14px 32px;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.07)}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:.72rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em}
-.field input,.field select{padding:8px 13px;border:2px solid #e2e8f0;border-radius:8px;font-size:.92rem;outline:none;min-width:200px;transition:border-color .2s;background:#fff}
-.field input:focus,.field select:focus{border-color:#4361ee}
+.field input{padding:8px 13px;border:2px solid #e2e8f0;border-radius:8px;font-size:.92rem;outline:none;min-width:200px;transition:border-color .2s;background:#fff}
+.field input:focus{border-color:#4361ee}
 .field.search-field{position:relative;flex:1;min-width:220px}
 .btn{padding:8px 20px;border-radius:8px;border:none;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;align-self:flex-end}
 .btn-primary{background:#4361ee;color:#fff}
 .btn-primary:hover{background:#3451d1}
 .btn-primary:disabled{background:#c7d2fe;cursor:default}
 
-/* Suggestions */
 .suggestions{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.13);max-height:280px;overflow-y:auto;z-index:200;display:none}
 .suggestions.open{display:block}
 .sug-item{padding:9px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;border-bottom:1px solid #f8fafc}
@@ -145,26 +141,23 @@ header p{font-size:.82rem;opacity:.6;margin-top:3px}
 .status.loading{color:#4361ee}
 .status.error{color:#dc2626}
 
-/* ---- Tabs ---- */
 .tabs{background:#fff;border-bottom:2px solid #e2e8f0;padding:0 32px;display:none;gap:0}
 .tabs.visible{display:flex}
 .tab{padding:12px 20px;font-size:.9rem;font-weight:600;color:#94a3b8;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s;user-select:none}
 .tab:hover{color:#4361ee}
 .tab.active{color:#4361ee;border-bottom-color:#4361ee}
 
-/* ---- Main content ---- */
 main{padding:24px 32px;max-width:1200px;margin:0 auto}
 
 .placeholder{text-align:center;padding:80px 20px;color:#94a3b8}
 .placeholder .big{font-size:56px;margin-bottom:12px}
 .placeholder p{font-size:1.05rem}
 
-/* Player view */
 .player-hdr{margin-bottom:22px}
 .player-name{font-size:1.75rem;font-weight:800;color:#1a1a2e;line-height:1.1}
 .player-meta{font-size:.88rem;color:#64748b;margin-top:5px}
 
-.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:22px}
 .card{background:#fff;border-radius:12px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .card .lbl{font-size:.72rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
 .card .val{font-size:1.7rem;font-weight:800;color:#1a1a2e;line-height:1}
@@ -177,7 +170,6 @@ main{padding:24px 32px;max-width:1200px;margin:0 auto}
 .sec-dot{width:7px;height:7px;border-radius:50%;background:#4361ee;flex-shrink:0}
 .chart-wrap{position:relative;height:210px}
 
-/* Tables */
 table{width:100%;border-collapse:collapse}
 th{text-align:left;padding:9px 12px;font-size:.76rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #e2e8f0;font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{color:#4361ee}
@@ -201,7 +193,6 @@ tbody tr:hover td{background:#fafbff}
 .opp-name{font-weight:500}
 .opp-sub{font-size:.77rem;color:#94a3b8;margin-top:2px}
 
-/* KPI chips */
 .kpi-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .kpi-chip{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:8px;border:2px solid #e2e8f0;min-width:56px;gap:2px}
 .kpi-chip .kpi-r{font-size:.7rem;color:#94a3b8;font-weight:600}
@@ -213,7 +204,6 @@ tbody tr:hover td{background:#fafbff}
 .kpi-chip.kc-x{border-color:#e2e8f0;background:#f8fafc}.kpi-chip.kc-x .kpi-e{color:#64748b}.kpi-chip.kc-x .kpi-dot{background:#94a3b8}
 .kpi-legend{font-size:.75rem;color:#94a3b8;margin-top:4px}
 
-/* Club view */
 .club-hdr{margin-bottom:18px}
 .club-name{font-size:1.5rem;font-weight:800;color:#1a1a2e}
 .club-meta{font-size:.88rem;color:#64748b;margin-top:4px}
@@ -236,20 +226,26 @@ tbody tr:hover td{background:#fafbff}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid #c7d2fe;border-top-color:#4361ee;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ---- H2H badge & comments ---- */
+/* H2H badge & comments */
 .h2h-badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:.7rem;font-weight:700;background:#eef2ff;color:#4361ee;cursor:pointer;margin-left:6px;white-space:nowrap;vertical-align:middle}
 .h2h-badge:hover{background:#4361ee;color:#fff}
 .comment-btn{background:none;border:none;cursor:pointer;font-size:.95rem;opacity:.3;transition:opacity .15s;padding:2px 4px;line-height:1}
 .comment-btn:hover{opacity:.8}
 .comment-btn.has-comment{opacity:1;color:#4361ee}
 
-/* ---- History section ---- */
+/* History section */
 .hist-row{padding:9px 0;border-bottom:1px solid #f1f5f9;display:flex;align-items:flex-start;gap:10px;font-size:.87rem}
 .hist-row:last-child{border-bottom:none}
 .hist-tourn{font-size:.72rem;color:#94a3b8;margin-top:2px}
 .hist-comment{font-size:.78rem;color:#64748b;margin-top:3px;font-style:italic}
 
-/* ---- PGN tab ---- */
+/* Win-rate bar */
+.wr-bar{display:flex;height:5px;border-radius:3px;overflow:hidden;min-width:50px;gap:1px}
+.wr-bar .wr-w{background:#16a34a}
+.wr-bar .wr-d{background:#ca8a04}
+.wr-bar .wr-l{background:#dc2626}
+
+/* PGN tab */
 .pgn-wrap{max-width:800px}
 .pgn-output{width:100%;min-height:120px;padding:14px;border-radius:10px;font-family:'Courier New',monospace;font-size:.86rem;background:#f8fafc;border:2px solid #e2e8f0;color:#1a1a2e;line-height:1.7;white-space:pre-wrap;word-break:break-all}
 .pgn-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
@@ -266,14 +262,16 @@ tbody tr:hover td{background:#fafbff}
 .img-preview{margin-top:16px;display:none}
 .img-preview img{max-width:100%;max-height:320px;border-radius:10px;border:2px solid #e2e8f0;display:block}
 
-/* ---- Modal ---- */
+/* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
-.modal{background:#fff;border-radius:16px;padding:28px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:80vh;display:flex;flex-direction:column}
+.modal{background:#fff;border-radius:16px;padding:28px;max-width:580px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:82vh;display:flex;flex-direction:column}
 .modal-title{font-size:1.05rem;font-weight:700;color:#1a1a2e;margin-bottom:18px;flex-shrink:0}
 .modal-body{overflow-y:auto;flex:1}
 .modal-textarea{width:100%;min-height:110px;padding:12px;border:2px solid #e2e8f0;border-radius:8px;font-size:.9rem;resize:vertical;outline:none;font-family:inherit;line-height:1.5}
 .modal-textarea:focus{border-color:#4361ee}
 .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-shrink:0}
+.modal-kpis{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;flex-shrink:0}
+.modal-kpi{padding:8px 14px;border-radius:8px;font-weight:700;font-size:.9rem}
 
 @media(max-width:640px){
   header,main,.input-panel,.tabs{padding-left:16px;padding-right:16px}
@@ -295,33 +293,37 @@ tbody tr:hover td{background:#fafbff}
   </div>
   <button class="btn btn-primary" id="loadBtn" onclick="loadTournament()">Charger</button>
 
-  <!-- Player search (tab Joueur) -->
   <div class="field search-field" id="playerFieldWrap" style="display:none">
     <label>Joueur</label>
     <input id="q" type="text" placeholder="Rechercher un joueur…" autocomplete="off" spellcheck="false">
     <div class="suggestions" id="sug"></div>
   </div>
 
-  <!-- Club search (tab Club) -->
   <div class="field search-field" id="clubFieldWrap" style="display:none">
     <label>Club</label>
     <input id="clubQ" type="text" placeholder="Rechercher un club…" autocomplete="off" spellcheck="false">
     <div class="suggestions" id="clubSug"></div>
   </div>
 
+  <div class="field search-field" id="histFieldWrap" style="display:none">
+    <label>Joueur (historique)</label>
+    <input id="histQ" type="text" placeholder="Nom du joueur…" autocomplete="off" spellcheck="false">
+    <div class="suggestions" id="histSug"></div>
+  </div>
+
   <span class="status" id="status"></span>
 </div>
 
-<!-- Tab bar (PGN always visible; Joueur/Club shown after load) -->
 <div class="tabs visible" id="tabs">
   <div class="tab" id="tabJoueur" onclick="switchTab('joueur')" style="display:none">♟ Joueur</div>
   <div class="tab" id="tabClub" onclick="switchTab('club')" style="display:none">🏫 Club</div>
-  <div class="tab active" id="tabPgn" onclick="switchTab('pgn')">♟ PGN</div>
+  <div class="tab" id="tabHistory" onclick="switchTab('history')">📊 Historique</div>
+  <div class="tab active" id="tabPgn" onclick="switchTab('pgn')">📷 PGN</div>
 </div>
 
 <main id="main">
   <!-- PGN view -->
-  <div id="pgnView" class="pgn-wrap">
+  <div id="pgnView" style="display:none" class="pgn-wrap">
     <div class="section">
       <div class="sec-title"><span class="sec-dot"></span>Clé API Anthropic</div>
       <div style="font-size:.8rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">
@@ -360,6 +362,14 @@ tbody tr:hover td{background:#fafbff}
     </div>
   </div>
 
+  <!-- History view -->
+  <div id="historyView">
+    <div class="placeholder">
+      <div class="big">📊</div>
+      <p>Recherchez un joueur dans le champ ci-dessus pour voir son historique</p>
+    </div>
+  </div>
+
   <!-- Tournament view (Joueur + Club tabs) -->
   <div id="tournamentView" style="display:none">
     <div class="placeholder">
@@ -369,7 +379,7 @@ tbody tr:hover td{background:#fafbff}
   </div>
 </main>
 
-<!-- Modal (commentaires + h2h) -->
+<!-- Modal -->
 <div class="modal-overlay" id="modalOverlay" style="display:none" onclick="closeModalOutside(event)">
   <div class="modal" id="modalBox">
     <div class="modal-title" id="modalTitle"></div>
@@ -381,8 +391,8 @@ tbody tr:hover td{background:#fafbff}
 <script>
 let DATA = [];
 let chart = null;
-let activeTab = 'pgn';
-const commentCache = {}; // gameId -> comment text
+let activeTab = 'history';
+const commentCache = {};
 
 const tidEl           = document.getElementById('tid');
 const loadBtn         = document.getElementById('loadBtn');
@@ -390,12 +400,15 @@ const qEl             = document.getElementById('q');
 const sugEl           = document.getElementById('sug');
 const clubQEl         = document.getElementById('clubQ');
 const clubSugEl       = document.getElementById('clubSug');
+const histQEl         = document.getElementById('histQ');
+const histSugEl       = document.getElementById('histSug');
 const statusEl        = document.getElementById('status');
-const tabsEl          = document.getElementById('tabs');
 const playerFieldWrap = document.getElementById('playerFieldWrap');
 const clubFieldWrap   = document.getElementById('clubFieldWrap');
+const histFieldWrap   = document.getElementById('histFieldWrap');
 const pgnView         = document.getElementById('pgnView');
 const tournamentView  = document.getElementById('tournamentView');
+const historyView     = document.getElementById('historyView');
 
 tidEl.addEventListener('keydown', e => { if(e.key==='Enter') loadTournament(); });
 
@@ -416,7 +429,6 @@ async function loadTournament() {
     const r = await fetch('/api/tournament?id=' + encodeURIComponent(tid));
     const json = await r.json();
     if (!r.ok) throw new Error(json.error || 'Erreur serveur');
-
     DATA = json.players;
     const cached = json.cached ? ' (cache)' : '';
     setStatus(DATA.length + ' joueurs · ' + json.rounds + ' ronde(s)' + cached, '');
@@ -435,32 +447,30 @@ async function loadTournament() {
 // ---------------------------------------------------------------------------
 function switchTab(tab) {
   activeTab = tab;
-  document.getElementById('tabJoueur').classList.toggle('active', tab === 'joueur');
-  document.getElementById('tabClub').classList.toggle('active', tab === 'club');
-  document.getElementById('tabPgn').classList.toggle('active', tab === 'pgn');
+  ['joueur','club','history','pgn'].forEach(t =>
+    document.getElementById('tab' + t[0].toUpperCase() + t.slice(1))?.classList.toggle('active', t === tab)
+  );
 
-  const isPgn = tab === 'pgn';
-  pgnView.style.display = isPgn ? '' : 'none';
-  tournamentView.style.display = isPgn ? 'none' : '';
+  pgnView.style.display       = tab === 'pgn'     ? '' : 'none';
+  historyView.style.display   = tab === 'history' ? '' : 'none';
+  tournamentView.style.display= (tab === 'joueur' || tab === 'club') ? '' : 'none';
 
-  if (!isPgn) {
-    if (tab === 'joueur') {
-      playerFieldWrap.style.display = 'flex';
-      clubFieldWrap.style.display = 'none';
-      tournamentView.innerHTML = `<div class="placeholder"><div class="big">♟</div><p>Recherchez un joueur ci-dessus</p></div>`;
-    } else {
-      playerFieldWrap.style.display = 'none';
-      clubFieldWrap.style.display = 'flex';
-      tournamentView.innerHTML = `<div class="placeholder"><div class="big">🏫</div><p>Recherchez un club ci-dessus</p></div>`;
-    }
-  } else {
-    playerFieldWrap.style.display = 'none';
-    clubFieldWrap.style.display = 'none';
+  playerFieldWrap.style.display = tab === 'joueur'  ? 'flex' : 'none';
+  clubFieldWrap.style.display   = tab === 'club'    ? 'flex' : 'none';
+  histFieldWrap.style.display   = tab === 'history' ? 'flex' : 'none';
+
+  if (tab === 'joueur') {
+    tournamentView.innerHTML = `<div class="placeholder"><div class="big">♟</div><p>Recherchez un joueur ci-dessus</p></div>`;
+  } else if (tab === 'club') {
+    tournamentView.innerHTML = `<div class="placeholder"><div class="big">🏫</div><p>Recherchez un club ci-dessus</p></div>`;
   }
 }
 
+// Init: show history tab on load
+switchTab('history');
+
 // ---------------------------------------------------------------------------
-// Player search
+// Player search (tournament)
 // ---------------------------------------------------------------------------
 qEl.addEventListener('input', () => {
   const q = qEl.value.trim().toUpperCase();
@@ -484,7 +494,11 @@ qEl.addEventListener('input', () => {
 });
 qEl.addEventListener('keydown', e => { if(e.key==='Enter'){ const f=sugEl.querySelector('.sug-item'); if(f) f.click(); }});
 document.addEventListener('click', e => {
-  if (!e.target.closest('.search-field')) { sugEl.classList.remove('open'); clubSugEl.classList.remove('open'); }
+  if (!e.target.closest('.search-field')) {
+    sugEl.classList.remove('open');
+    clubSugEl.classList.remove('open');
+    histSugEl.classList.remove('open');
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -492,36 +506,58 @@ document.addEventListener('click', e => {
 // ---------------------------------------------------------------------------
 function getClubs() {
   const map = {};
-  DATA.forEach(p => {
-    if (!p.club) return;
-    if (!map[p.club]) map[p.club] = 0;
-    map[p.club]++;
-  });
+  DATA.forEach(p => { if (!p.club) return; map[p.club] = (map[p.club]||0)+1; });
   return Object.entries(map).sort((a,b) => b[1]-a[1]);
 }
-
 clubQEl.addEventListener('input', () => {
   const q = clubQEl.value.trim().toUpperCase();
   if (!DATA.length) return;
-  const clubs = getClubs();
-  const hits = q ? clubs.filter(([c]) => c.toUpperCase().includes(q)) : clubs;
+  const hits = (q ? getClubs().filter(([c]) => c.toUpperCase().includes(q)) : getClubs()).slice(0, 15);
   if (!hits.length) { clubSugEl.classList.remove('open'); return; }
-  clubSugEl.innerHTML = hits.slice(0, 15).map(([club, count]) =>
+  clubSugEl.innerHTML = hits.map(([club, count]) =>
     `<div class="sug-item" data-club="${esc(club)}">
       <span class="sug-name">${esc(club)}</span>
       <span class="sug-elo">${count} joueur${count>1?'s':''}</span>
     </div>`).join('');
   clubSugEl.classList.add('open');
   clubSugEl.querySelectorAll('.sug-item').forEach(el => {
-    el.addEventListener('click', () => {
-      showClub(el.dataset.club);
-      clubQEl.value = el.dataset.club;
-      clubSugEl.classList.remove('open');
-    });
+    el.addEventListener('click', () => { showClub(el.dataset.club); clubQEl.value = el.dataset.club; clubSugEl.classList.remove('open'); });
   });
 });
 clubQEl.addEventListener('keydown', e => { if(e.key==='Enter'){ const f=clubSugEl.querySelector('.sug-item'); if(f) f.click(); }});
 clubQEl.addEventListener('focus', () => { if(!clubQEl.value) clubQEl.dispatchEvent(new Event('input')); });
+
+// ---------------------------------------------------------------------------
+// History player search (from DB)
+// ---------------------------------------------------------------------------
+histQEl.addEventListener('input', async () => {
+  const q = histQEl.value.trim();
+  if (!q) { histSugEl.classList.remove('open'); return; }
+  try {
+    const r = await fetch('/api/db-players?q=' + encodeURIComponent(q));
+    const json = await r.json();
+    const players = json.players;
+    if (!players.length) { histSugEl.classList.remove('open'); return; }
+    histSugEl.innerHTML = players.map(name =>
+      `<div class="sug-item"><span class="sug-name">${esc(name)}</span></div>`
+    ).join('');
+    histSugEl.classList.add('open');
+    histSugEl.querySelectorAll('.sug-item').forEach((el, i) => {
+      el.addEventListener('click', () => {
+        histQEl.value = players[i];
+        histSugEl.classList.remove('open');
+        showHistory(players[i]);
+      });
+    });
+  } catch(e) {}
+});
+histQEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const f = histSugEl.querySelector('.sug-item');
+    if (f) f.click();
+    else if (histQEl.value.trim()) showHistory(histQEl.value.trim());
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -531,6 +567,7 @@ function resClass(r){ return r==='1'?'res-w':r==='0'?'res-l':r==='½'?'res-d':'r
 function kpiClass(r){ return r==='1'?'kc-w':r==='0'?'kc-l':r==='½'?'kc-d':'kc-x'; }
 function resColor(r){ return r==='1'?'#16a34a':r==='0'?'#dc2626':r==='½'?'#ca8a04':'#94a3b8'; }
 function resLabel(r){ return r==='1'?'Victoire':r==='0'?'Défaite':r==='½'?'Nulle':r||'—'; }
+function fmtScore(n){ return n%1===0 ? String(n) : n.toFixed(1).replace('.5','½'); }
 
 function calcStats(rounds) {
   let w=0, d=0, l=0;
@@ -541,7 +578,159 @@ function calcStats(rounds) {
 }
 
 // ---------------------------------------------------------------------------
-// Show player
+// History tab
+// ---------------------------------------------------------------------------
+async function showHistory(name) {
+  historyView.innerHTML = `<div class="placeholder"><span class="spinner"></span><p style="margin-top:12px">Chargement de l'historique…</p></div>`;
+  try {
+    const r = await fetch('/api/player-history?name=' + encodeURIComponent(name));
+    const json = await r.json();
+    const games = json.games;
+
+    const played = games.filter(g => ['1','0','½'].includes(g.result));
+    const wins   = played.filter(g => g.result === '1').length;
+    const draws  = played.filter(g => g.result === '½').length;
+    const losses = played.filter(g => g.result === '0').length;
+    const score  = wins + draws * 0.5;
+    const winRate = played.length ? Math.round(wins / played.length * 100) : 0;
+    const uniqOpponents = new Set(games.map(g => g.opponent)).size;
+    const uniqTournaments = new Set(games.map(g => g.tournament)).size;
+
+    // Group by opponent
+    const byOpp = {};
+    games.forEach(g => {
+      if (!byOpp[g.opponent]) byOpp[g.opponent] = [];
+      byOpp[g.opponent].push(g);
+    });
+
+    let oppRows = Object.entries(byOpp).map(([opp, gs]) => {
+      const w = gs.filter(g => g.result === '1').length;
+      const d = gs.filter(g => g.result === '½').length;
+      const l = gs.filter(g => g.result === '0').length;
+      const sc = w + d * 0.5;
+      const last = gs[gs.length - 1];
+      const avgElo = gs.reduce((s,g) => s + (g.opponent_elo||0), 0) / gs.length;
+      return { opp, gs, w, d, l, sc, last, count: gs.length, avgElo: Math.round(avgElo)||null };
+    });
+    oppRows.sort((a, b) => b.count - a.count || b.sc - a.sc);
+
+    const tableRows = oppRows.map(({opp, gs, w, d, l, sc, last, count, avgElo}) => {
+      const tot = w+d+l || 1;
+      const bW = Math.round(w/tot*100), bD = Math.round(d/tot*100);
+      return `<tr>
+        <td>
+          <span class="player-link" data-player="${esc(name)}" data-opp="${esc(opp)}"
+            onclick="openOpponentModal(this.dataset.player, this.dataset.opp)">${esc(opp)}</span>
+          ${avgElo ? `<div style="font-size:.75rem;color:#94a3b8">ELO moy. ${avgElo}</div>` : ''}
+        </td>
+        <td style="font-weight:700;color:#4361ee;text-align:center">${count}</td>
+        <td style="color:#16a34a;font-weight:700;text-align:center">${w}</td>
+        <td style="color:#ca8a04;font-weight:700;text-align:center">${d}</td>
+        <td style="color:#dc2626;font-weight:700;text-align:center">${l}</td>
+        <td style="font-weight:600;text-align:center">${fmtScore(sc)}</td>
+        <td>
+          <div class="wr-bar">
+            <div class="wr-w" style="flex:${bW}"></div>
+            <div class="wr-d" style="flex:${bD}"></div>
+            <div class="wr-l" style="flex:${100-bW-bD}"></div>
+          </div>
+        </td>
+        <td>${last ? `<span class="res ${resClass(last.result)}">${last.result}</span>` : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    historyView.innerHTML = `
+      <div class="player-hdr">
+        <div class="player-name">${esc(name)}</div>
+        <div class="player-meta">${uniqTournaments} tournoi${uniqTournaments>1?'s':''} · ${uniqOpponents} adversaire${uniqOpponents>1?'s':''} différent${uniqOpponents>1?'s':''}</div>
+      </div>
+      <div class="stats-row">
+        <div class="card blue"><div class="lbl">Parties jouées</div><div class="val">${played.length}</div></div>
+        <div class="card"><div class="lbl">Victoires</div><div class="val" style="color:#16a34a">${wins}</div></div>
+        <div class="card"><div class="lbl">Nulles</div><div class="val" style="color:#ca8a04">${draws}</div></div>
+        <div class="card"><div class="lbl">Défaites</div><div class="val" style="color:#dc2626">${losses}</div></div>
+        <div class="card green"><div class="lbl">Score total</div><div class="val">${fmtScore(score)}</div><div class="sub">/ ${played.length} pts</div></div>
+        <div class="card"><div class="lbl">Taux de victoire</div><div class="val" style="font-size:1.4rem">${winRate}%</div></div>
+        <div class="card"><div class="lbl">Tournois</div><div class="val" style="font-size:1.4rem">${uniqTournaments}</div></div>
+      </div>
+      <div class="section">
+        <div class="sec-title"><span class="sec-dot"></span>Adversaires rencontrés</div>
+        ${oppRows.length ? `<table>
+          <thead><tr>
+            <th>Adversaire</th>
+            <th style="text-align:center">Rencontres</th>
+            <th style="text-align:center">V</th>
+            <th style="text-align:center">N</th>
+            <th style="text-align:center">D</th>
+            <th style="text-align:center">Score</th>
+            <th>Bilan</th>
+            <th>Dernier</th>
+          </tr></thead>
+          <tbody>${tableRows}</tbody>
+        </table>` : '<p style="color:#94a3b8;font-style:italic">Aucune partie enregistrée en base de données.<br>Chargez un tournoi d\'abord.</p>'}
+      </div>
+    `;
+  } catch(e) {
+    historyView.innerHTML = `<div class="placeholder"><p style="color:#dc2626">${esc(e.message)}</p></div>`;
+  }
+}
+
+async function openOpponentModal(playerName, opponentName) {
+  openModal(
+    `${esc(playerName)} <span style="color:#94a3b8;font-weight:400">vs</span> ${esc(opponentName)}`,
+    '<div style="color:#94a3b8"><span class="spinner"></span> Chargement…</div>',
+    ''
+  );
+  try {
+    const r = await fetch('/api/player-history?name=' + encodeURIComponent(playerName));
+    const json = await r.json();
+    const games = json.games.filter(g => g.opponent === opponentName);
+    const mb = document.getElementById('modalBody');
+    if (!games.length) {
+      mb.innerHTML = '<p style="color:#94a3b8">Aucune partie trouvée.</p>';
+      return;
+    }
+    const w = games.filter(g => g.result==='1').length;
+    const d = games.filter(g => g.result==='½').length;
+    const l = games.filter(g => g.result==='0').length;
+    const score = w + d*0.5;
+
+    mb.innerHTML = `
+      <div class="modal-kpis">
+        <div class="modal-kpi" style="background:#f0fdf4;color:#16a34a">${w} Victoire${w>1?'s':''}</div>
+        <div class="modal-kpi" style="background:#fefce8;color:#ca8a04">${d} Nulle${d>1?'s':''}</div>
+        <div class="modal-kpi" style="background:#fff5f5;color:#dc2626">${l} Défaite${l>1?'s':''}</div>
+        <div class="modal-kpi" style="background:#eef2ff;color:#4361ee">Score ${fmtScore(score)}/${games.length}</div>
+      </div>
+      ${games.map(g => `
+        <div class="hist-row">
+          <span class="res ${resClass(g.result)}" style="flex-shrink:0">${g.result||'?'}</span>
+          <div style="flex:1">
+            <div style="font-weight:500">
+              Tournoi <strong>${esc(g.tournament)}</strong>
+              ${g.tournament_date ? `<span style="font-size:.75rem;color:#94a3b8;font-weight:400"> · ${g.tournament_date.substring(0,10)}</span>` : ''}
+            </div>
+            <div class="hist-tourn">
+              R${g.round}${g.board?' · Ech.'+g.board:''}
+              · <span class="${g.color==='Blanc'?'col-blanc':'col-noir'}" style="font-size:.7rem">${g.color}</span>
+              ${g.opponent_elo?' · ELO adv. '+g.opponent_elo:''}
+              · ${resLabel(g.result)}
+            </div>
+            ${g.comment?`<div class="hist-comment">💬 ${esc(g.comment)}</div>`:''}
+          </div>
+          ${g.id!=null?`<button class="comment-btn ${g.comment?'has-comment':''}"
+            data-game-id="${g.id}" data-opponent="${esc(opponentName)}"
+            title="${esc(g.comment||'Ajouter un commentaire')}"
+            onclick="openCommentModal(${g.id}, this.dataset.opponent)">💬</button>`:''}
+        </div>`).join('')}
+    `;
+  } catch(e) {
+    document.getElementById('modalBody').innerHTML = `<p style="color:#dc2626">${esc(e.message)}</p>`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Show player (tournament tab)
 // ---------------------------------------------------------------------------
 function showPlayer(p) {
   const rounds = p.rounds || [];
@@ -549,7 +738,6 @@ function showPlayer(p) {
   const { w, d, l } = calcStats(rounds);
   const tid = tidEl.value.trim();
 
-  // Pre-fill commentCache
   rounds.forEach(r => { if (r.game_id != null) commentCache[r.game_id] = r.comment || ''; });
 
   const kpiHtml = echRounds.length ? `
@@ -567,9 +755,9 @@ function showPlayer(p) {
   const rowsHtml = rounds.map(r => {
     const hasComment = !!(r.comment && r.comment.trim());
     const commentBtn = r.game_id != null
-      ? `<button class="comment-btn ${hasComment ? 'has-comment' : ''}"
+      ? `<button class="comment-btn ${hasComment?'has-comment':''}"
            data-game-id="${r.game_id}" data-opponent="${esc(r.opponent||'')}"
-           title="${esc(r.comment || 'Ajouter un commentaire')}"
+           title="${esc(r.comment||'Ajouter un commentaire')}"
            onclick="openCommentModal(${r.game_id}, this.dataset.opponent)">💬</button>`
       : '—';
     return `
@@ -580,10 +768,10 @@ function showPlayer(p) {
       <td>
         <div class="opp-name">
           ${esc(r.opponent||'EXEMPT')}
-          ${r.opponent ? `<span class="h2h-badge" id="h2h-r${r.round}"
+          ${r.opponent?`<span class="h2h-badge" id="h2h-r${r.round}"
             data-player="${esc(p.name)}" data-opponent="${esc(r.opponent)}"
             onclick="openH2hModal(this.dataset.player, this.dataset.opponent, '${esc(tid)}')"
-            style="display:none">…</span>` : ''}
+            style="display:none">…</span>`:''}
         </div>
         ${r.opponent_elo?`<div class="opp-sub">ELO ${r.opponent_elo}</div>`:''}
       </td>
@@ -597,7 +785,11 @@ function showPlayer(p) {
   tournamentView.innerHTML = `
     <div class="player-hdr">
       <div class="player-name">${esc(p.name)}</div>
-      <div class="player-meta">ELO ${p.elo||'?'} · ${esc(p.club||'')} · ${rounds.length} ronde(s)</div>
+      <div class="player-meta">ELO ${p.elo||'?'} · ${esc(p.club||'')} · ${rounds.length} ronde(s)
+        <span style="margin-left:10px">
+          <span class="player-link" style="font-size:.82rem" onclick="goToHistory('${esc(p.name)}')">📊 Voir historique complet</span>
+        </span>
+      </div>
     </div>
     <div class="stats-row">
       <div class="card blue"><div class="lbl">Classement Général</div><div class="val">${p.rank?'#'+p.rank:'—'}</div><div class="sub">sur ${DATA.length} joueurs</div></div>
@@ -618,10 +810,6 @@ function showPlayer(p) {
         </tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>`:'<p style="color:#94a3b8;font-style:italic">Aucune ronde</p>'}
-    </div>
-    <div class="section" id="historySection">
-      <div class="sec-title"><span class="sec-dot"></span>Historique tous tournois</div>
-      <div id="historyBody"><span class="spinner"></span><span style="color:#94a3b8;font-size:.85rem">Chargement…</span></div>
     </div>
   `;
 
@@ -657,70 +845,33 @@ function showPlayer(p) {
     });
   }
 
-  // Async: fetch player history for h2h badges + history section
+  // Async: update h2h badges
   fetch('/api/player-history?name=' + encodeURIComponent(p.name))
     .then(r => r.json())
     .then(json => {
-      // Build h2h map: opponent -> games from OTHER tournaments
       const h2hMap = {};
       json.games.forEach(g => {
         if (g.tournament === tid) return;
-        if (!h2hMap[g.opponent]) h2hMap[g.opponent] = [];
-        h2hMap[g.opponent].push(g);
+        if (!h2hMap[g.opponent]) h2hMap[g.opponent] = 0;
+        h2hMap[g.opponent]++;
       });
-      // Update h2h badges
       rounds.forEach(r => {
         if (!r.opponent) return;
         const el = document.getElementById('h2h-r' + r.round);
         if (!el) return;
-        const past = h2hMap[r.opponent] || [];
-        if (past.length > 0) {
-          el.textContent = past.length + '×';
-          el.style.display = '';
-        }
+        const count = h2hMap[r.opponent] || 0;
+        if (count > 0) { el.textContent = count + '×'; el.style.display = ''; }
       });
-      // Render history section (all tournaments)
-      renderHistorySection(json.games);
     })
-    .catch(() => {
-      const hb = document.getElementById('historyBody');
-      if (hb) hb.innerHTML = '<span style="color:#94a3b8;font-style:italic">Historique non disponible.</span>';
-    });
+    .catch(() => {});
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function renderHistorySection(games) {
-  const hb = document.getElementById('historyBody');
-  if (!hb) return;
-  if (!games.length) {
-    hb.innerHTML = '<p style="color:#94a3b8;font-style:italic">Aucune partie enregistrée en base.</p>';
-    return;
-  }
-  // Group by tournament
-  const byTournament = {};
-  games.forEach(g => {
-    if (!byTournament[g.tournament]) byTournament[g.tournament] = [];
-    byTournament[g.tournament].push(g);
-  });
-  hb.innerHTML = Object.entries(byTournament).map(([tournId, gs]) => `
-    <div style="margin-bottom:20px">
-      <div style="font-size:.78rem;font-weight:700;color:#4361ee;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">
-        Tournoi ${esc(tournId)} · ${gs.length} partie${gs.length>1?'s':''}
-      </div>
-      ${gs.map(g => `
-        <div class="hist-row">
-          <span class="res ${resClass(g.result)}" style="flex-shrink:0">${g.result||'?'}</span>
-          <div style="flex:1">
-            <div>R${g.round}${g.board?' · Ech.'+g.board:''} · <span class="${g.color==='Blanc'?'col-blanc':'col-noir'}" style="font-size:.72rem">${g.color}</span> vs <strong>${esc(g.opponent)}</strong>${g.opponent_elo?' (ELO '+g.opponent_elo+')':''}</div>
-            ${g.comment?`<div class="hist-comment">💬 ${esc(g.comment)}</div>`:''}
-          </div>
-          ${g.id!=null?`<button class="comment-btn ${g.comment?'has-comment':''}" data-game-id="${g.id}" data-opponent="${esc(g.opponent)}"
-            title="${esc(g.comment||'Ajouter un commentaire')}"
-            onclick="openCommentModal(${g.id}, this.dataset.opponent)">💬</button>`:''}
-        </div>`).join('')}
-    </div>
-  `).join('');
+function goToHistory(name) {
+  switchTab('history');
+  histQEl.value = name;
+  showHistory(name);
 }
 
 // ---------------------------------------------------------------------------
@@ -737,22 +888,18 @@ function showClub(clubName) {
 }
 
 function renderClub() {
-  const clubName = currentClubName;
-  const players = DATA.filter(p => p.club === clubName);
+  const players = DATA.filter(p => p.club === currentClubName);
   if (!players.length) {
     tournamentView.innerHTML = `<div class="placeholder"><p>Aucun joueur trouvé pour ce club.</p></div>`;
     return;
   }
-
   const rows = players.map(p => {
     const { w, d, l, last } = calcStats(p.rounds || []);
     return { p, w, d, l, last };
   });
-
-  const totW = rows.reduce((s,r)=>s+r.w, 0);
-  const totD = rows.reduce((s,r)=>s+r.d, 0);
-  const totL = rows.reduce((s,r)=>s+r.l, 0);
-
+  const totW = rows.reduce((s,r)=>s+r.w,0);
+  const totD = rows.reduce((s,r)=>s+r.d,0);
+  const totL = rows.reduce((s,r)=>s+r.l,0);
   rows.sort((a, b) => {
     let va, vb;
     switch(clubSortCol) {
@@ -766,20 +913,13 @@ function renderClub() {
     }
     return clubSortAsc ? va-vb : vb-va;
   });
-
   function sortTh(col, label) {
-    const active = col === clubSortCol;
-    const icon = active ? (clubSortAsc ? '↑' : '↓') : '↕';
+    const active = col===clubSortCol, icon=active?(clubSortAsc?'↑':'↓'):'↕';
     return `<th class="${active?'sorted':''}" onclick="setClubSort('${col}')">${label} <span class="sort-icon">${icon}</span></th>`;
   }
-
-  const tableRows = rows.map(({ p, w, d, l, last }) => {
-    const total_ = w+d+l || 1;
-    const barW = Math.round(w/total_*100);
-    const barD = Math.round(d/total_*100);
-    const barL = 100-barW-barD;
-    return `
-    <tr>
+  const tableRows = rows.map(({p,w,d,l,last}) => {
+    const t=w+d+l||1, bW=Math.round(w/t*100), bD=Math.round(d/t*100);
+    return `<tr>
       <td><strong>${p.rank?'#'+p.rank:'—'}</strong></td>
       <td>
         <span class="player-link" onclick="switchToPlayer('${esc(p.name)}')">${esc(p.name)}</span>
@@ -790,20 +930,13 @@ function renderClub() {
       <td style="color:#16a34a;font-weight:700">${w}</td>
       <td style="color:#ca8a04;font-weight:700">${d}</td>
       <td style="color:#dc2626;font-weight:700">${l}</td>
-      <td>
-        <div class="score-bar">
-          <div class="sb-w" style="flex:${barW}"></div>
-          <div class="sb-d" style="flex:${barD}"></div>
-          <div class="sb-l" style="flex:${barL}"></div>
-        </div>
-      </td>
+      <td><div class="score-bar"><div class="sb-w" style="flex:${bW}"></div><div class="sb-d" style="flex:${bD}"></div><div class="sb-l" style="flex:${100-bW-bD}"></div></div></td>
       <td>${last?`<span class="res ${resClass(last.result)}" title="R${last.round} vs ${last.opponent||''}">${last.result}</span>`:'—'}</td>
     </tr>`;
   }).join('');
-
   tournamentView.innerHTML = `
     <div class="club-hdr">
-      <div class="club-name">🏫 ${esc(clubName)}</div>
+      <div class="club-name">🏫 ${esc(currentClubName)}</div>
       <div class="club-meta">${players.length} joueur${players.length>1?'s':''} · cliquez sur un nom pour voir le détail</div>
     </div>
     <div class="club-stats-row">
@@ -814,27 +947,15 @@ function renderClub() {
     </div>
     <div class="section" style="padding:0;overflow:hidden">
       <table>
-        <thead><tr>
-          ${sortTh('rank','Pl.')}
-          <th>Joueur</th>
-          ${sortTh('elo','ELO')}
-          ${sortTh('pts','Pts')}
-          ${sortTh('w','V')}
-          ${sortTh('d','N')}
-          ${sortTh('l','D')}
-          <th>Bilan</th>
-          <th>Dernier rés.</th>
-        </tr></thead>
+        <thead><tr>${sortTh('rank','Pl.')}<th>Joueur</th>${sortTh('elo','ELO')}${sortTh('pts','Pts')}${sortTh('w','V')}${sortTh('d','N')}${sortTh('l','D')}<th>Bilan</th><th>Dernier</th></tr></thead>
         <tbody>${tableRows}</tbody>
       </table>
-    </div>
-  `;
+    </div>`;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function setClubSort(col) {
-  if (clubSortCol === col) clubSortAsc = !clubSortAsc;
-  else { clubSortCol = col; clubSortAsc = col === 'rank'; }
+  if (clubSortCol===col) clubSortAsc=!clubSortAsc; else { clubSortCol=col; clubSortAsc=col==='rank'; }
   renderClub();
 }
 
@@ -852,25 +973,18 @@ function setStatus(html, cls) {
 }
 
 // ---------------------------------------------------------------------------
-// Modal (générique)
+// Modal
 // ---------------------------------------------------------------------------
 function openModal(title, bodyHtml, footerHtml) {
   document.getElementById('modalTitle').innerHTML = title;
   document.getElementById('modalBody').innerHTML = bodyHtml;
   document.getElementById('modalFooter').innerHTML = footerHtml || '';
   document.getElementById('modalOverlay').style.display = 'flex';
-  setTimeout(() => document.querySelector('#modalBox textarea, #modalBox input')?.focus(), 60);
+  setTimeout(() => document.querySelector('#modalBox textarea')?.focus(), 60);
 }
-
-function closeModal() {
-  document.getElementById('modalOverlay').style.display = 'none';
-}
-
-function closeModalOutside(e) {
-  if (e.target === document.getElementById('modalOverlay')) closeModal();
-}
-
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+function closeModalOutside(e) { if (e.target===document.getElementById('modalOverlay')) closeModal(); }
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
 
 // ---------------------------------------------------------------------------
 // Comment modal
@@ -884,7 +998,6 @@ function openCommentModal(gameId, opponentName) {
      <button class="btn" style="background:#f1f5f9;color:#475569;border:none" onclick="closeModal()">Annuler</button>`
   );
 }
-
 async function saveComment(gameId) {
   const comment = document.getElementById('commentTA').value;
   try {
@@ -894,32 +1007,21 @@ async function saveComment(gameId) {
       body: JSON.stringify({ game_id: gameId, comment })
     });
     commentCache[gameId] = comment;
-    // Update all buttons for this game_id
     document.querySelectorAll(`[data-game-id="${gameId}"]`).forEach(btn => {
       btn.classList.toggle('has-comment', !!comment.trim());
       btn.title = comment || 'Ajouter un commentaire';
     });
-    // Refresh history section if visible
-    const hb = document.getElementById('historyBody');
-    if (hb) {
-      const nameEl = document.querySelector('.player-name');
-      if (nameEl) {
-        const pName = nameEl.textContent;
-        fetch('/api/player-history?name=' + encodeURIComponent(pName))
-          .then(r => r.json()).then(j => renderHistorySection(j.games)).catch(()=>{});
-      }
-    }
   } catch(e) { alert('Erreur: ' + e.message); }
   closeModal();
 }
 
 // ---------------------------------------------------------------------------
-// H2H modal
+// H2H modal (from tournament round table)
 // ---------------------------------------------------------------------------
 async function openH2hModal(playerName, opponentName, currentTid) {
   openModal(
     `Historique — ${esc(playerName)} vs ${esc(opponentName)}`,
-    '<div style="color:#94a3b8;font-size:.85rem"><span class="spinner"></span>Chargement…</div>',
+    '<div style="color:#94a3b8"><span class="spinner"></span> Chargement…</div>',
     ''
   );
   try {
@@ -931,22 +1033,30 @@ async function openH2hModal(playerName, opponentName, currentTid) {
       mb.innerHTML = '<p style="color:#94a3b8">Aucune partie dans les autres tournois.</p>';
       return;
     }
-    mb.innerHTML = games.map(g => `
-      <div class="hist-row">
+    const w=games.filter(g=>g.result==='1').length;
+    const d=games.filter(g=>g.result==='½').length;
+    const l=games.filter(g=>g.result==='0').length;
+    mb.innerHTML = `
+      <div class="modal-kpis">
+        <div class="modal-kpi" style="background:#f0fdf4;color:#16a34a">${w} V</div>
+        <div class="modal-kpi" style="background:#fefce8;color:#ca8a04">${d} N</div>
+        <div class="modal-kpi" style="background:#fff5f5;color:#dc2626">${l} D</div>
+      </div>
+      ${games.map(g=>`<div class="hist-row">
         <span class="res ${resClass(g.result)}" style="flex-shrink:0">${g.result||'?'}</span>
         <div style="flex:1">
-          <div style="font-weight:500">Tournoi ${esc(g.tournament)} · R${g.round}${g.board?' · Ech.'+g.board:''}</div>
-          <div class="hist-tourn">${g.color}${g.opponent_elo?' · ELO '+g.opponent_elo:''} · ${resLabel(g.result)}</div>
+          <div>Tournoi <strong>${esc(g.tournament)}</strong>${g.tournament_date?` · <span style="color:#94a3b8;font-size:.8rem">${g.tournament_date.substring(0,10)}</span>`:''}</div>
+          <div class="hist-tourn">R${g.round}${g.board?' · Ech.'+g.board:''} · ${g.color}${g.opponent_elo?' · ELO '+g.opponent_elo:''} · ${resLabel(g.result)}</div>
           ${g.comment?`<div class="hist-comment">💬 ${esc(g.comment)}</div>`:''}
         </div>
-      </div>`).join('');
+      </div>`).join('')}`;
   } catch(e) {
     document.getElementById('modalBody').innerHTML = `<p style="color:#dc2626">${esc(e.message)}</p>`;
   }
 }
 
 // ---------------------------------------------------------------------------
-// API key (stored in localStorage)
+// API key
 // ---------------------------------------------------------------------------
 function saveApiKey() {
   const key = document.getElementById('apiKeyInput').value.trim();
@@ -957,27 +1067,26 @@ function saveApiKey() {
 function updateApiKeyStatus() {
   const key = localStorage.getItem('anthropic_api_key') || '';
   const el = document.getElementById('apiKeyStatus');
-  if (key.startsWith('sk-')) { el.textContent = '✓ clé enregistrée'; el.style.color = '#16a34a'; }
-  else { el.textContent = key ? '⚠ format inattendu' : ''; el.style.color = '#ca8a04'; }
+  if (key.startsWith('sk-')) { el.textContent='✓ clé enregistrée'; el.style.color='#16a34a'; }
+  else { el.textContent=key?'⚠ format inattendu':''; el.style.color='#ca8a04'; }
 }
 window.addEventListener('DOMContentLoaded', () => {
-  const saved = localStorage.getItem('anthropic_api_key') || '';
+  const saved = localStorage.getItem('anthropic_api_key')||'';
   if (saved) document.getElementById('apiKeyInput').value = saved;
   updateApiKeyStatus();
 });
 
 // ---------------------------------------------------------------------------
-// PGN conversion (image upload → Claude vision)
+// PGN conversion
 // ---------------------------------------------------------------------------
 let pgnFileData = null;
-
 function onFileSelected(input) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
     const dataUrl = e.target.result;
-    pgnFileData = { base64: dataUrl.split(',')[1], mediaType: file.type || 'image/jpeg' };
+    pgnFileData = { base64: dataUrl.split(',')[1], mediaType: file.type||'image/jpeg' };
     document.getElementById('previewImg').src = dataUrl;
     document.getElementById('imgPreview').style.display = '';
     document.getElementById('pgnBtn').disabled = false;
@@ -985,68 +1094,51 @@ function onFileSelected(input) {
   };
   reader.readAsDataURL(file);
 }
-
 const dropZone = document.getElementById('dropZone');
 dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
 dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('drag-over');
+  e.preventDefault(); dropZone.classList.remove('drag-over');
   const file = e.dataTransfer.files[0];
   if (file && file.type.startsWith('image/')) {
-    const dt = new DataTransfer();
-    dt.items.add(file);
+    const dt = new DataTransfer(); dt.items.add(file);
     const input = document.getElementById('pgnFile');
-    input.files = dt.files;
-    onFileSelected(input);
+    input.files = dt.files; onFileSelected(input);
   }
 });
-
 async function convertPgn() {
   if (!pgnFileData) { setPgnStatus('Sélectionne une photo', 'error'); return; }
-  const apiKey = localStorage.getItem('anthropic_api_key') || '';
+  const apiKey = localStorage.getItem('anthropic_api_key')||'';
   if (!apiKey) { setPgnStatus('Entre ta clé API Anthropic ci-dessus', 'error'); return; }
-
   const btn = document.getElementById('pgnBtn');
   const resultSection = document.getElementById('pgnResultSection');
-  btn.disabled = true;
-  resultSection.style.display = 'none';
+  btn.disabled = true; resultSection.style.display = 'none';
   setPgnStatus('<span class="spinner"></span>Lecture de la notation en cours…', 'loading');
-
   try {
     const r = await fetch('/api/pgn', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ image_data: pgnFileData.base64, media_type: pgnFileData.mediaType, api_key: apiKey })
     });
     const json = await r.json();
-    if (!r.ok) throw new Error(json.error || 'Erreur serveur');
+    if (!r.ok) throw new Error(json.error||'Erreur serveur');
     document.getElementById('pgnOutput').textContent = json.pgn;
     resultSection.style.display = '';
     document.getElementById('copyBtn').textContent = 'Copier le PGN';
     document.getElementById('copyBtn').className = 'btn btn-copy';
     setPgnStatus('', '');
-  } catch(e) {
-    setPgnStatus(e.message, 'error');
-  } finally {
-    btn.disabled = false;
-  }
+  } catch(e) { setPgnStatus(e.message, 'error'); }
+  finally { btn.disabled = false; }
 }
-
 function copyPgn() {
-  const pgn = document.getElementById('pgnOutput').textContent;
-  navigator.clipboard.writeText(pgn).then(() => {
+  navigator.clipboard.writeText(document.getElementById('pgnOutput').textContent).then(() => {
     const btn = document.getElementById('copyBtn');
-    btn.textContent = 'Copié !';
-    btn.className = 'btn btn-copy copied';
-    setTimeout(() => { btn.textContent = 'Copier le PGN'; btn.className = 'btn btn-copy'; }, 2000);
+    btn.textContent='Copié !'; btn.className='btn btn-copy copied';
+    setTimeout(()=>{ btn.textContent='Copier le PGN'; btn.className='btn btn-copy'; }, 2000);
   });
 }
-
 function setPgnStatus(html, cls) {
   const el = document.getElementById('pgnStatus');
-  el.innerHTML = html;
-  el.className = 'status' + (cls ? ' ' + cls : '');
+  el.innerHTML = html; el.className = 'status'+(cls?' '+cls:'');
 }
 </script>
 </body>
@@ -1097,24 +1189,28 @@ def api_player_history():
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute('''
-            SELECT id, tournament_ext_id, round, board,
-                   white_name, white_elo, black_name, black_elo,
-                   result, comment
-            FROM games
-            WHERE white_name = ? OR black_name = ?
-            ORDER BY tournament_ext_id, round
+            SELECT g.id, g.tournament_ext_id,
+                   COALESCE(t.created_at, '') as tournament_date,
+                   g.round, g.board,
+                   g.white_name, g.white_elo, g.black_name, g.black_elo,
+                   g.result, g.comment
+            FROM games g
+            LEFT JOIN tournaments t ON t.ext_id = g.tournament_ext_id
+            WHERE g.white_name = ? OR g.black_name = ?
+            ORDER BY t.created_at, g.round
         ''', (name, name)).fetchall()
     games = []
     for r in rows:
         is_white = r['white_name'] == name
         opponent = r['black_name'] if is_white else r['white_name']
-        opp_elo = r['black_elo'] if is_white else r['white_elo']
-        result = r['result'] or ''
+        opp_elo  = r['black_elo']  if is_white else r['white_elo']
+        result   = r['result'] or ''
         if not is_white:
-            result = '0' if result == '1' else ('1' if result == '0' else result)
+            result = '0' if result=='1' else ('1' if result=='0' else result)
         games.append({
             'id': r['id'],
             'tournament': r['tournament_ext_id'],
+            'tournament_date': r['tournament_date'],
             'round': r['round'],
             'board': r['board'],
             'color': 'Blanc' if is_white else 'Noir',
@@ -1124,6 +1220,27 @@ def api_player_history():
             'comment': r['comment'] or '',
         })
     return jsonify({'games': games, 'name': name})
+
+
+@app.route('/api/db-players')
+def api_db_players():
+    q = request.args.get('q', '').strip()
+    with sqlite3.connect(DB_PATH) as conn:
+        if q:
+            pattern = f'%{q}%'
+            rows = conn.execute(
+                'SELECT DISTINCT white_name AS name FROM games WHERE white_name LIKE ? '
+                'UNION SELECT DISTINCT black_name FROM games WHERE black_name LIKE ? '
+                'ORDER BY name LIMIT 20',
+                (pattern, pattern)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                'SELECT DISTINCT white_name AS name FROM games '
+                'UNION SELECT DISTINCT black_name FROM games '
+                'ORDER BY name LIMIT 50'
+            ).fetchall()
+    return jsonify({'players': [r[0] for r in rows]})
 
 
 @app.route('/api/comment', methods=['POST'])
@@ -1143,7 +1260,7 @@ def api_pgn():
     data = request.get_json(force=True) or {}
     image_data = data.get('image_data', '').strip()
     media_type = data.get('media_type', 'image/jpeg')
-    api_key = data.get('api_key', '').strip()
+    api_key    = data.get('api_key', '').strip()
     if not image_data:
         return jsonify({'error': 'Champ "image_data" manquant'}), 400
     if not api_key:
@@ -1166,23 +1283,12 @@ def api_pgn():
             messages=[{
                 'role': 'user',
                 'content': [
-                    {
-                        'type': 'image',
-                        'source': {
-                            'type': 'base64',
-                            'media_type': media_type,
-                            'data': image_data,
-                        },
-                    },
-                    {
-                        'type': 'text',
-                        'text': 'Lis cette feuille de notation manuscrite et génère le PGN correspondant.',
-                    },
+                    {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': image_data}},
+                    {'type': 'text', 'text': 'Lis cette feuille de notation manuscrite et génère le PGN correspondant.'},
                 ],
             }],
         )
-        pgn = message.content[0].text.strip()
-        return jsonify({'pgn': pgn})
+        return jsonify({'pgn': message.content[0].text.strip()})
     except Exception as e:
         print(f"PGN conversion error: {e}", file=sys.stderr)
         return jsonify({'error': str(e)}), 500
