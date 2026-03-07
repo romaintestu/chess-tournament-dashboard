@@ -8,6 +8,7 @@ from flask import Flask, jsonify, request
 import chess_dashboard as cd
 import anthropic
 import sqlite3
+import json as json_lib
 import os
 import sys
 
@@ -246,8 +247,9 @@ tbody tr:hover td{background:#fafbff}
 .wr-bar .wr-l{background:#dc2626}
 
 /* PGN tab */
-.pgn-wrap{max-width:800px}
-.pgn-output{width:100%;min-height:120px;padding:14px;border-radius:10px;font-family:'Courier New',monospace;font-size:.86rem;background:#f8fafc;border:2px solid #e2e8f0;color:#1a1a2e;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+.pgn-wrap{max-width:1100px}
+.pgn-output{width:100%;min-height:220px;padding:14px;border-radius:10px;font-family:'Courier New',monospace;font-size:.83rem;background:#f8fafc;border:2px solid #e2e8f0;color:#1a1a2e;line-height:1.7;resize:vertical;outline:none}
+.pgn-output:focus{border-color:#4361ee}
 .pgn-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 .btn-copy{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .btn-copy:hover{background:#e2e8f0}
@@ -260,7 +262,20 @@ tbody tr:hover td{background:#fafbff}
 .drop-zone .dz-text strong{color:#4361ee}
 .drop-zone .dz-sub{font-size:.78rem;color:#94a3b8;margin-top:4px}
 .img-preview{margin-top:16px;display:none}
-.img-preview img{max-width:100%;max-height:320px;border-radius:10px;border:2px solid #e2e8f0;display:block}
+.img-preview img{max-width:100%;max-height:240px;border-radius:10px;border:2px solid #e2e8f0;display:block}
+/* PGN split layout */
+.pgn-split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.pgn-split-photo img{width:100%;border-radius:10px;border:2px solid #e2e8f0;display:block;cursor:zoom-in}
+.pgn-field-label{font-size:.72rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+/* Analysis */
+.analysis-summary{font-size:.92rem;line-height:1.65;color:#1a1a2e;margin-bottom:20px;padding:14px 16px;background:#f8fafc;border-radius:10px;border-left:3px solid #4361ee}
+.analysis-group-title{font-size:.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px}
+.analysis-move{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.analysis-move:last-child{border-bottom:none}
+.move-badge{display:inline-block;padding:3px 10px;border-radius:6px;font-family:'Courier New',monospace;font-size:.82rem;font-weight:700;background:#eef2ff;color:#4361ee;white-space:nowrap;flex-shrink:0}
+.move-badge.tp{background:#fff7ed;color:#c2410c}
+.analysis-move-text{font-size:.88rem;color:#475569;line-height:1.5}
+@media(max-width:720px){.pgn-split{grid-template-columns:1fr}}
 
 /* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -354,11 +369,25 @@ tbody tr:hover td{background:#fafbff}
     </div>
     <div class="section" id="pgnResultSection" style="display:none">
       <div class="sec-title"><span class="sec-dot"></span>PGN généré</div>
-      <div class="pgn-output" id="pgnOutput"></div>
-      <div class="pgn-actions">
-        <button class="btn btn-copy" id="copyBtn" onclick="copyPgn()">Copier le PGN</button>
-        <span style="font-size:.82rem;color:#94a3b8">Prêt à importer sur chess.com / lichess</span>
+      <div class="pgn-split">
+        <div class="pgn-split-photo">
+          <div class="pgn-field-label">Photo de référence</div>
+          <img id="pgnSidePhoto" src="" alt="Note manuscrite" onclick="window.open(this.src)">
+        </div>
+        <div>
+          <div class="pgn-field-label">PGN — éditable</div>
+          <textarea class="pgn-output" id="pgnOutput" spellcheck="false"></textarea>
+          <div class="pgn-actions">
+            <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeGame()">🔍 Analyser avec Claude</button>
+            <button class="btn btn-copy" id="copyBtn" onclick="copyPgn()">Copier le PGN</button>
+            <span style="font-size:.78rem;color:#94a3b8">Modifiable · chess.com / lichess</span>
+          </div>
+        </div>
       </div>
+    </div>
+    <div class="section" id="analysisSection" style="display:none">
+      <div class="sec-title"><span class="sec-dot"></span>Analyse Claude</div>
+      <div id="analysisBody"></div>
     </div>
   </div>
 
@@ -1121,8 +1150,10 @@ async function convertPgn() {
     });
     const json = await r.json();
     if (!r.ok) throw new Error(json.error||'Erreur serveur');
-    document.getElementById('pgnOutput').textContent = json.pgn;
+    document.getElementById('pgnOutput').value = json.pgn;
+    document.getElementById('pgnSidePhoto').src = document.getElementById('previewImg').src;
     resultSection.style.display = '';
+    document.getElementById('analysisSection').style.display = 'none';
     document.getElementById('copyBtn').textContent = 'Copier le PGN';
     document.getElementById('copyBtn').className = 'btn btn-copy';
     setPgnStatus('', '');
@@ -1130,12 +1161,61 @@ async function convertPgn() {
   finally { btn.disabled = false; }
 }
 function copyPgn() {
-  navigator.clipboard.writeText(document.getElementById('pgnOutput').textContent).then(() => {
+  navigator.clipboard.writeText(document.getElementById('pgnOutput').value).then(() => {
     const btn = document.getElementById('copyBtn');
     btn.textContent='Copié !'; btn.className='btn btn-copy copied';
     setTimeout(()=>{ btn.textContent='Copier le PGN'; btn.className='btn btn-copy'; }, 2000);
   });
 }
+async function analyzeGame() {
+  const pgn = document.getElementById('pgnOutput').value.trim();
+  if (!pgn) { setPgnStatus('Le PGN est vide', 'error'); return; }
+  const apiKey = localStorage.getItem('anthropic_api_key') || '';
+  if (!apiKey) { setPgnStatus('Entre ta clé API Anthropic', 'error'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  const section = document.getElementById('analysisSection');
+  const body = document.getElementById('analysisBody');
+  btn.disabled = true;
+  section.style.display = '';
+  body.innerHTML = '<span class="spinner"></span><span style="color:#94a3b8;font-size:.9rem"> Analyse en cours…</span>';
+
+  try {
+    const r = await fetch('/api/analyze-pgn', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ pgn, api_key: apiKey })
+    });
+    const json = await r.json();
+    if (!r.ok) throw new Error(json.error || 'Erreur serveur');
+    const a = json.analysis;
+
+    const movesHtml = (a.interesting_moves || []).map(m => `
+      <div class="analysis-move">
+        <span class="move-badge">${esc(m.move)}</span>
+        <span class="analysis-move-text">${esc(m.explanation)}</span>
+      </div>`).join('');
+
+    const tp = a.turning_point || {};
+    body.innerHTML = `
+      <div class="analysis-summary">${esc(a.summary || '')}</div>
+      ${movesHtml ? `
+        <div class="analysis-group-title" style="margin-top:18px">Coups intéressants</div>
+        <div style="margin-bottom:18px">${movesHtml}</div>` : ''}
+      ${tp.move ? `
+        <div class="analysis-group-title">Tournant de la partie</div>
+        <div class="analysis-move">
+          <span class="move-badge tp">${esc(tp.move)}</span>
+          <span class="analysis-move-text">${esc(tp.explanation || '')}</span>
+        </div>` : ''}
+    `;
+  } catch(e) {
+    body.innerHTML = `<p style="color:#dc2626">${esc(e.message)}</p>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function setPgnStatus(html, cls) {
   const el = document.getElementById('pgnStatus');
   el.innerHTML = html; el.className = 'status'+(cls?' '+cls:'');
@@ -1253,6 +1333,51 @@ def api_comment():
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute('UPDATE games SET comment=? WHERE id=?', (comment, game_id))
     return jsonify({'ok': True})
+
+
+@app.route('/api/analyze-pgn', methods=['POST'])
+def api_analyze_pgn():
+    data = request.get_json(force=True) or {}
+    pgn = data.get('pgn', '').strip()
+    api_key = data.get('api_key', '').strip()
+    if not pgn:
+        return jsonify({'error': 'PGN manquant'}), 400
+    if not api_key:
+        return jsonify({'error': 'Clé API manquante'}), 400
+    try:
+        client = anthropic.Anthropic(api_key=api_key)
+        message = client.messages.create(
+            model='claude-opus-4-5',
+            max_tokens=1500,
+            system=(
+                'You are a chess expert providing concise game analysis in French. '
+                'Respond ONLY with a valid JSON object — no markdown, no text outside the JSON. '
+                'The JSON must have exactly these fields:\n'
+                '- "summary": string, 2-3 sentences describing the game (French)\n'
+                '- "interesting_moves": array of exactly 3 objects, each with '
+                '"move" (e.g. "15. Cf6+") and "explanation" (1-2 sentences, French)\n'
+                '- "turning_point": object with "move" and "explanation" (French)\n'
+                'Be precise about move numbers. Keep explanations concise.'
+            ),
+            messages=[{
+                'role': 'user',
+                'content': f"Analyse cette partie d'échecs :\n\n{pgn}"
+            }],
+        )
+        text = message.content[0].text.strip()
+        # Strip markdown fences if Claude wrapped the JSON anyway
+        if text.startswith('```'):
+            text = text.split('```')[1]
+            if text.startswith('json'):
+                text = text[4:]
+        analysis = json_lib.loads(text)
+        return jsonify({'analysis': analysis})
+    except json_lib.JSONDecodeError:
+        # Fallback: return raw text as summary
+        return jsonify({'analysis': {'summary': text, 'interesting_moves': [], 'turning_point': {}}})
+    except Exception as e:
+        print(f"Analysis error: {e}", file=sys.stderr)
+        return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/pgn', methods=['POST'])
